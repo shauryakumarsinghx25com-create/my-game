@@ -443,5 +443,60 @@ setInterval(()=>{
 }
 </style>
 
+<style>
+#matrix { display:none !important; }
+
+.lucky-dream {
+  margin:25px auto;
+  max-width:500px;
+  padding:25px 15px;
+  text-align:center;
+  color:white;
+  background:linear-gradient(135deg,#071b36,#075985,#312e81);
+  border:1px solid #38bdf8;
+  border-radius:22px;
+  box-shadow:0 0 20px #0284c7;
+  animation:dreamGlow 3s infinite alternate;
+}
+.lucky-dream .doctor {
+  font-size:65px;
+  animation:doctorFloat 2s infinite ease-in-out;
+}
+.lucky-dream h2 {color:#7dd3fc;}
+.lucky-dream p {line-height:1.7;}
+.lucky-dream .goal {
+  color:#67e8f9;
+  font-weight:bold;
+}
+@keyframes doctorFloat {
+  50% {transform:translateY(-10px);}
+}
+@keyframes dreamGlow {
+  to {box-shadow:0 0 35px #38bdf8;}
+}
+</style>
+
+<script>
+document.getElementById("matrix")?.remove();
+</script>
+
+<div class="lucky-dream">
+  <div class="doctor">🩺</div>
+  <h2>MY BIG DREAM</h2>
+  <h3>Future Doctor – Lucky</h3>
+  <p>
+    आज एक विद्यार्थी हूँ,<br>
+    कल एक सफल डॉक्टर बनना है!
+  </p>
+  <p class="goal">
+    🎯 TARGET: NEET QUALIFICATION
+  </p>
+  <p>
+    📚 Learn • Practice • Improve<br>
+    🔬 Science is my passion
+  </p>
+  <h3>✨ DREAM IT. WORK FOR IT. ACHIEVE IT.</h3>
+</div>
+
 </body>
 </html>
