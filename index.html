@@ -115,7 +115,24 @@ footer {
   border: 1px solid #38bdf8;
   border-radius: 20px;
   margin-top: 15px;
+}<button class="glow-btn">EXPLORE NOW ⚡</button>
+
+<style>
+.glow-btn {
+  padding: 15px 30px;
+  background: #0284c7;
+  color: white;
+  border: 2px solid #38bdf8;
+  border-radius: 30px;
+  box-shadow: 0 0 15px #0ea5e9;
+  cursor: pointer;
+  transition: 0.3s;
 }
+.glow-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 30px #38bdf8;
+}
+</style>
 </style>
 </head>
 
@@ -167,7 +184,38 @@ function runCode() {
 function clearCode() {
   document.getElementById("editor").value = "";
   document.getElementById("output").srcdoc = "";
+}<h2 id="clock"></h2>
+
+<script>
+function showTime() {
+  document.getElementById("clock").innerHTML =
+    new Date().toLocaleTimeString();
 }
+setInterval(showTime, 1000);
+showTime();
+</script><h2 id="typing"></h2>
+
+<script>
+const words = ["Hello, I'm Lucky!",
+"Welcome to My Website",
+"Future Web Developer"];
+let i = 0;
+
+setInterval(() => {
+  document.getElementById("typing").textContent =
+    words[i % words.length];
+  i++;
+}, 2000);
+</script><button onclick="document.body.classList.toggle('light')">
+  🌙 Change Theme
+</button>
+
+<style>
+.light {
+  background: white;
+  color: black;
+}
+</style>
 </script>
 
 </body>
