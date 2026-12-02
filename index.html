@@ -217,6 +217,47 @@ setInterval(() => {
 }
 </style>
 </script>
+<div style="text-align:center; padding:20px;">
+  <h2 id="clock" style="color:#38bdf8;"></h2>
+  <h2 id="typing" style="color:#60a5fa;">
+    Hello, I'm Lucky!
+  </h2>
+  <button class="glow-btn">EXPLORE NOW ⚡</button>
+</div>
 
+<style>
+.glow-btn {
+  background:#0284c7;
+  color:white;
+  padding:15px 30px;
+  border:2px solid #38bdf8;
+  border-radius:30px;
+  box-shadow:0 0 15px #0ea5e9;
+  font-size:16px;
+  cursor:pointer;
+}
+</style>
+
+<script>
+function showTime() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString();
+}
+setInterval(showTime, 1000);
+showTime();
+
+const words = [
+  "Hello, I'm Lucky!",
+  "Welcome to My Website!",
+  "Future Web Developer!"
+];
+
+let i = 0;
+
+setInterval(() => {
+  document.getElementById("typing").textContent = words[i];
+  i = (i + 1) % words.length;
+}, 2000);
+</script>
 </body>
 </html>
