@@ -236,8 +236,6 @@ setInterval(() => {
   font-size:16px;
   cursor:pointer;
 }
-</style>
-
 <script>
 function showTime() {
   document.getElementById("clock").textContent =
@@ -255,9 +253,13 @@ const words = [
 let i = 0;
 
 setInterval(() => {
-  document.getElementById("typing").textContent = words[i];
+  document.getElementById("typing").textContent = >
   i = (i + 1) % words.length;
 }, 2000);
 </script> <h1> computer king </h1>
+</style>
+
+
+
 </body>
 </html>
