@@ -337,5 +337,105 @@ setInterval(()=>{
 })();
 </script>
 
+<style>
+.lucky-profile {
+  margin:25px auto;
+  max-width:650px;
+  padding:25px;
+  text-align:center;
+  color:white;
+  background:linear-gradient(145deg,#101a35,#073b59);
+  border:1px solid #38bdf8;
+  border-radius:22px;
+  box-shadow:0 0 22px #0284c7;
+  font-family:Arial,sans-serif;
+  animation:profileGlow 3s infinite alternate;
+}
+.lucky-avatar {
+  font-size:75px;
+  display:inline-block;
+  animation:avatarFloat 2s infinite ease-in-out;
+}
+.lucky-profile h2 {color:#38bdf8;}
+.lucky-profile p {line-height:1.7;}
+.lucky-tag {
+  display:inline-block;
+  padding:8px 13px;
+  margin:5px;
+  border:1px solid #38bdf8;
+  border-radius:20px;
+  color:#7dd3fc;
+}
+.lucky-contact {
+  display:inline-block;
+  margin-top:15px;
+  padding:12px 20px;
+  color:#00111f;
+  background:#38bdf8;
+  border-radius:25px;
+  text-decoration:none;
+  font-weight:bold;
+}
+@keyframes avatarFloat {
+  50% {transform:translateY(-12px);}
+}
+@keyframes profileGlow {
+  to {box-shadow:0 0 35px #0ea5e9;}
+}
+</style>
+
+<div class="lucky-profile">
+  <div class="lucky-avatar">👨‍⚕️</div>
+
+  <h2>👋 Hello! I'm Lucky</h2>
+  <h3>Welcome To My Personal World 🌍</h3>
+
+  <p>
+    नमस्ते! मेरा नाम Lucky है।
+    मैं Class 8 का विद्यार्थी हूँ।
+    मेरा सपना भविष्य में एक सफल Doctor बनना है।
+    मैं NEET परीक्षा पास करके अपने सपने को पूरा करना चाहता हूँ।
+  </p>
+
+  <h2>🎯 My Dreams & Interests</h2>
+
+  <p>
+    🩺 Future Doctor<br>
+    📚 NEET Aspirant<br>
+    💻 HTML, CSS & JavaScript Lover<br>
+    🔬 Science Enthusiast<br>
+    ⚡ Technology Explorer
+  </p>
+
+  <h2>💡 My Favourite Subjects</h2>
+  <span class="lucky-tag">🔬 Science</span>
+  <span class="lucky-tag">💻 Computer</span>
+  <span class="lucky-tag">🌐 Coding</span>
+
+  <h2>🚀 My Vision</h2>
+  <p>
+    Dream Big, Work Hard & Never Give Up!
+    <br>
+    I believe that learning today
+    creates a better tomorrow.
+  </p>
+
+  <h2>✨ A Little About Me</h2>
+  <p>
+    I love exploring new technology,
+    creating websites and learning
+    something interesting every day.
+  </p>
+
+  <a class="lucky-contact"
+  href="mailto:shauryakumarsinghx25.com@gmail.com">
+    📩 Contact Me
+  </a>
+
+  <p style="color:#7dd3fc;font-size:12px;">
+    © 2026 Lucky | Future Doctor & Tech Explorer
+  </p>
+</div>
+
 </body>
 </html>
