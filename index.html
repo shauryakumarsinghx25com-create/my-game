@@ -1,194 +1,133 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>TERMINAL WARRIOR: TEXT RPG</title>
-    <style>
-        body { background-color: #0b0f19; color: #cbd5e1; font-family: monospace; padding: 15px; max-width: 600px; margin: 0 auto; }
-        h1 { color: #f43f5e; text-align: center; border-bottom: 2px dashed #f43f5e; padding-bottom: 5px; }
-        .stats-box { background: #1e293b; border: 1px solid #475569; padding: 10px; border-radius: 5px; margin-bottom: 15px; }
-        .log-box { background: #020617; border: 1px solid #334155; padding: 12px; height: 150px; overflow-y: auto; color: #38bdf8; margin-bottom: 15px; font-size: 13px; }
-        .actions { background: #1e293b; padding: 10px; border-radius: 5px; text-align: center; }
-        .btn { display: inline-block; background: #334155; color: #f8fafc; padding: 6px 12px; text-decoration: none; font-weight: bold; margin: 4px; border-radius: 3px; border: 1px solid #64748b; }
-        .btn:hover { background: #f43f5e; color: #fff; }
-        .enemy-txt { color: #f43f5e; font-weight: bold; }
-        .loot-txt { color: #eab308; font-weight: bold; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My HTML Playground</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 18px;
+  text-align: center;
+  background: #172554;
+}
+
+header h2 {
+  margin: 0;
+  color: #60a5fa;
+}
+
+.container {
+  padding: 15px;
+  max-width: 1100px;
+  margin: auto;
+}
+
+textarea {
+  width: 100%;
+  height: 260px;
+  background: #080d18;
+  color: #a7f3d0;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 15px;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.clear {
+  background: #dc2626;
+}
+
+h3 {
+  color: #93c5fd;
+}
+
+iframe {
+  width: 100%;
+  height: 350px;
+  background: white;
+  border: none;
+  border-radius: 10px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+</style>
 </head>
+
 <body>
 
-    <h1>⚔️ TERMINAL WARRIOR RPG ⚔️</h1>
+<header>
+  <h2>⚡ MY HTML PLAYGROUND</h2>
+  <p>Write Code • Run • See Output</p>
+</header>
 
-    <!-- Player Stats Screen -->
-    <div class="stats-box">
-        <strong>💪 Player Profile:</strong><br>
-        👑 Level: <span id="p-lvl">1</span> | ❤️ HP: <span id="p-hp">100</span>/100 | ⚔️ ATK: <span id="p-atk">15</span><br>
-        💰 Gold: <span id="p-gold">50</span> | 🧪 Potions: <span id="p-pot">2</span> | 🌟 XP: <span id="p-xp">0</span>/100
-    </div>
+<div class="container">
 
-    <!-- Active Target Info -->
-    <div class="stats-box" style="border-color: #ef4444; background: #1a1013;">
-        <strong>👹 Current Target:</strong> <span id="e-name">None</span><br>
-        ❤️ Enemy HP: <span id="e-hp">0</span> | ⚔️ Enemy ATK: <span id="e-atk">0</span>
-    </div>
+  <h3>📝 HTML / CSS / JS Editor</h3>
 
-    <!-- Combat Log / Story Narrator -->
-    <div class="log-box" id="log">
-        [SYSTEM] Welcome to Terminal Warrior! Select a battleground to hunt enemies, collect gold, upgrade weapons, and survive.
-    </div>
+  <textarea id="editor" spellcheck="false"
+  placeholder="Yahan apna HTML code paste karo..."></textarea>
 
-    <!-- Action Center -->
-    <div class="actions">
-        <strong>🕹️ Core Actions:</strong><br>
-        <a href="javascript:void(0)" class="btn" onclick="attack()">⚔️ Attack Target</a>
-        <a href="javascript:void(0)" class="btn" onclick="usePotion()">🧪 Drink Potion</a>
-        <br><br>
-        <strong>🌍 Explore / Travel Zones:</strong><br>
-        <a href="javascript:void(0)" class="btn" onclick="spawnEnemy('Dark Forest', 40, 8, 30)">🌲 Dark Forest (Easy)</a>
-        <a href="javascript:void(0)" class="btn" onclick="spawnEnemy('Shadow Cave', 80, 18, 75)">🕳️ Shadow Cave (Medium)</a>
-        <a href="javascript:void(0)" class="btn" onclick="spawnEnemy('Dragon Peak', 180, 35, 250)">👑 Dragon Peak (Hard)</a>
-        <br><br>
-        <strong>🛒 Town Shop:</strong><br>
-        <a href="javascript:void(0)" class="btn" onclick="buyWeapon()" style="color: #eab308;">🗡️ Upgrade Sword (Cost: 60 Gold)</a>
-        <a href="javascript:void(0)" class="btn" onclick="buyPotion()" style="color: #a855f7;">🧪 Buy Potion (Cost: 20 Gold)</a>
-    </div>
+  <div class="buttons">
+    <button onclick="runCode()">▶ RUN CODE</button>
+    <button class="clear" onclick="clearCode()">CLEAR</button>
+  </div>
 
-    <script>
-        // Game State Variables
-        let player = { lvl: 1, hp: 100, maxHp: 100, atk: 15, gold: 50, pot: 2, xp: 0, nextXp: 100 };
-        let enemy = { name: "None", hp: 0, maxHp: 0, atk: 0, goldReward: 0 };
+  <h3>🌐 Live Output</h3>
 
-        const logEl = document.getElementById('log');
+  <iframe id="output" sandbox="allow-scripts"></iframe>
 
-        function addLog(text) {
-            logEl.innerHTML += "<br>" + text;
-            logEl.scrollTop = logEl.scrollHeight; 
-        }
+</div>
 
-        function updateUI() {
-            document.getElementById('p-lvl').innerText = player.lvl;
-            document.getElementById('p-hp').innerText = player.hp;
-            document.getElementById('p-atk').innerText = player.atk;
-            document.getElementById('p-gold').innerText = player.gold;
-            document.getElementById('p-pot').innerText = player.pot;
-            document.getElementById('p-xp').innerText = player.xp;
-            
-            document.getElementById('e-name').innerText = enemy.name;
-            document.getElementById('e-hp').innerText = enemy.hp;
-            document.getElementById('e-atk').innerText = enemy.atk;
-        }
+<footer>
+  Made with ❤️ | My HTML Playground
+</footer>
 
-        function spawnEnemy(zone, hp, atk, gold) {
-            const monsters = {
-                'Dark Forest': ['Goblin', 'Wild Wolf', 'Zombie Slime'],
-                'Shadow Cave': ['Orc Warrior', 'Skeleton Knight', 'Giant Spider'],
-                'Dragon Peak': ['Fire Drake', 'Shadow Demon', 'Ancient Dragon Champion']
-            };
-            let randomName = monsters[zone][Math.floor(Math.random() * monsters[zone].length)];
-            
-            enemy.name = randomName + " (" + zone + ")";
-            enemy.hp = hp;
-            enemy.maxHp = hp;
-            enemy.atk = atk;
-            enemy.goldReward = gold;
-            
-            addLog(`[ZONE] You traveled to ${zone} and encountered a <span class='enemy-txt'>${randomName}</span>!`);
-            updateUI();
-        }
+<script>
+function runCode() {
+  const code = document.getElementById("editor").value;
+  document.getElementById("output").srcdoc = code;
+}
 
-        function attack() {
-            if (enemy.hp <= 0) {
-                addLog("[SYSTEM] No target selected! Travel to a zone first.");
-                return;
-            }
-            if (player.hp <= 0) {
-                addLog("[DEAD] You are dead! Restart Termux to play again.");
-                return;
-            }
+function clearCode() {
+  document.getElementById("editor").value = "";
+  document.getElementById("output").srcdoc = "";
+}
+</script>
 
-            // Player Attacks Enemy
-            let pDmg = Math.floor(Math.random() * player.atk) + 5;
-            enemy.hp -= pDmg;
-            addLog(`⚔️ You hit ${enemy.name} for <strong>${pDmg}</strong> damage.`);
-
-            // Check if Enemy Dies
-            if (enemy.hp <= 0) {
-                enemy.hp = 0;
-                let earnedGold = Math.floor(Math.random() * 10) + enemy.goldReward;
-                let earnedXp = Math.floor(enemy.maxHp / 2);
-                player.gold += earnedGold;
-                player.xp += earnedXp;
-                
-                addLog(`🎉 You defeated <span class='enemy-txt'>${enemy.name}</span>!`);
-                addLog(`💰 Looted: <span class='loot-txt'>${earnedGold} Gold</span> and gained 🌟 ${earnedXp} XP.`);
-                
-                enemy.name = "None";
-                checkLevelUp();
-                updateUI();
-                return;
-            }
-
-            // Enemy Attacks Back
-            let eDmg = Math.floor(Math.random() * enemy.atk) + 2;
-            player.hp -= eDmg;
-            addLog(`💥 ${enemy.name} counters and deals <strong>${eDmg}</strong> damage to you.`);
-
-            if (player.hp <= 0) {
-                player.hp = 0;
-                addLog("💀 <strong>GAME OVER! You were slain. Travel to a zone to revive and retry.</strong>");
-                player.hp = 50; // Auto-revive with half HP for seamless gameplay
-            }
-            updateUI();
-        }
-
-        function usePotion() {
-            if (player.pot <= 0) {
-                addLog("[SHOP] No potions left! Buy some from the Town Shop.");
-                return;
-            }
-            if (player.hp >= player.maxHp) {
-                addLog("[SYSTEM] Health is already full!");
-                return;
-            }
-            player.pot--;
-            player.hp = Math.min(player.maxHp, player.hp + 45);
-            addLog("🧪 You drank a potion and restored 45 HP!");
-            updateUI();
-        }
-
-        function buyPotion() {
-            if (player.gold >= 20) {
-                player.gold -= 20;
-                player.pot++;
-                addLog("[SHOP] Purchased 1 Healing Potion.");
-            } else {
-                addLog("[SHOP] Not enough Gold!");
-            }
-            updateUI();
-        }
-
-        function buyWeapon() {
-            if (player.gold >= 60) {
-                player.gold -= 60;
-                player.atk += 8;
-                addLog("🗡️ Weapon upgraded! Your Attack permanent power increases by +8.");
-            } else {
-                addLog("[SHOP] Not enough Gold!");
-            }
-            updateUI();
-        }
-
-        function checkLevelUp() {
-            if (player.xp >= player.nextXp) {
-                player.lvl++;
-                player.xp -= player.nextXp;
-                player.maxHp += 20;
-                player.hp = player.maxHp;
-                player.atk += 5;
-                addLog(`👑 <strong>LEVEL UP! You reached Level ${player.lvl}! Max HP and Attack Increased.</strong>`);
-            }
-        }shaurya ,,..........singh
-	
-    </script>
 </body>
 </html>
