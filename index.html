@@ -824,7 +824,7 @@ drawWorld();
     <button class="bzBtn" id="bzStart">▶ START BATTLE</button>
   </div>
 
-  <div id="bzMessage">Ready, Survivor?</div>
+    <div id="bzMessage">Ready, Survivor?</div>
 
   <div id="bzControls">
     <div id="bzPad">
@@ -1090,4 +1090,40 @@ window.addEventListener("blur",()=>{keys={};fireHeld=false;});
 makeWorld();reset();draw();
 })();
 </script>
+
+<!-- WEBSITE CLEANUP PATCH -->
+<script>
+(function () {
+
+  // Remove accidentally pasted numbered code
+  document.querySelectorAll("body *").forEach(el => {
+    if (["SCRIPT", "STYLE", "TEXTAREA", "PRE", "CODE"].includes(el.tagName)) return;
+
+    [...el.childNodes].forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (/190:|194:|195:|237:|241:|242:/.test(node.textContent)
+            && /showTime|cursor:pointer/.test(node.textContent)) {
+          node.remove();
+        }
+      }
+    });
+  });
+
+  // Repair digital clock
+  const clock = document.getElementById("clock");
+
+  if (clock && !window.clockRepairStarted) {
+    window.clockRepairStarted = true;
+
+    function updateClock() {
+      clock.textContent = new Date().toLocaleTimeString();
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  }
+
+})();
+</script>
+
 </body> </html>
