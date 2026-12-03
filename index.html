@@ -497,6 +497,20 @@ document.getElementById("matrix")?.remove();
   </p>
   <h3>✨ DREAM IT. WORK FOR IT. ACHIEVE IT.</h3>
 </div>
+<script>
+window.runCode = function() {
+  const editor = document.getElementById("editor");
+  const output = document.getElementById("output");
 
+  if (editor && output) {
+    output.srcdoc = editor.value;
+  }
+};
+
+window.clearCode = function() {
+  document.getElementById("editor").value = "";
+  document.getElementById("output").srcdoc = "";
+};
+</script>
 </body>
 </html>
