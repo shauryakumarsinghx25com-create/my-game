@@ -779,4 +779,314 @@ drawWorld();
 })();
 </script>
 
+
+<style>
+#battleZone{
+  max-width:950px;margin:25px auto;padding:12px;
+  background:#080e1b;color:white;border:1px solid #38bdf8;
+  border-radius:18px;font-family:Arial;overflow:hidden;
+  box-shadow:0 0 25px #0284c755;
+}
+#battleZone h2{text-align:center;color:#67e8f9;letter-spacing:2px}
+#bzStats{display:flex;justify-content:space-around;gap:7px;flex-wrap:wrap;margin:12px 0}
+.bzStat{background:#17243a;border:1px solid #385477;padding:9px 13px;border-radius:9px}
+#bzCanvas{display:block;width:100%;background:#172b27;border:2px solid #38bdf8;border-radius:12px;touch-action:none}
+#bzMessage{text-align:center;color:#67e8f9;min-height:25px;padding:8px}
+#bzPanel{position:relative;text-align:center;padding:10px}
+.bzBtn{background:linear-gradient(135deg,#0284c7,#4f46e5);border:0;color:white;padding:12px 17px;border-radius:10px;font-weight:bold;margin:5px;cursor:pointer}
+#bzControls{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+#bzPad{display:grid;grid-template-columns:repeat(3,43px);gap:4px}
+#bzPad button,#bzFire{height:43px;border:1px solid #38bdf8;background:#172554;color:white;border-radius:10px;font-size:18px;touch-action:none}
+#bzFire{width:85px;height:75px;background:#9f1239;border-color:#fb7185;font-weight:bold}
+#bzPanel p{color:#bfdbfe}
+@media(max-width:450px){
+ #bzPad{grid-template-columns:repeat(3,37px)}
+ #bzPad button{height:39px}
+ #bzFire{width:72px;height:65px}
+}
+</style>
+
+<div id="battleZone">
+  <h2>⚔️ BATTLE ZONE: LAST SURVIVOR</h2>
+  <div id="bzStats">
+    <div class="bzStat">❤️ HP: <b id="bzHP">100</b></div>
+    <div class="bzStat">⚡ Ammo: <b id="bzAmmo">∞</b></div>
+    <div class="bzStat">🤖 Bots: <b id="bzBots">8</b></div>
+    <div class="bzStat">🏆 KOs: <b id="bzKOs">0</b></div>
+  </div>
+
+  <canvas id="bzCanvas" width="900" height="560"></canvas>
+
+  <div id="bzPanel">
+    <h3 id="bzTitle">🌍 ENTER THE BATTLE ZONE</h3>
+    <p id="bzInfo">Survive the arena, avoid the danger zone and defeat all enemy bots!</p>
+    <button class="bzBtn" id="bzStart">▶ START BATTLE</button>
+  </div>
+
+  <div id="bzMessage">Ready, Survivor?</div>
+
+  <div id="bzControls">
+    <div id="bzPad">
+      <span></span><button data-move="up">▲</button><span></span>
+      <button data-move="left">◀</button>
+      <button data-move="down">▼</button>
+      <button data-move="right">▶</button>
+    </div>
+    <button id="bzFire">FIRE<br>⚡</button>
+  </div>
+  <p style="text-align:center;font-size:12px;color:#94a3b8">
+    MOVE: WASD / ARROWS / TOUCH • FIRE: SPACE / FIRE BUTTON
+  </p>
+</div>
+
+<script>
+(function(){
+const canvas=document.getElementById("bzCanvas");
+const ctx=canvas.getContext("2d");
+const W=900,H=560,worldW=1800,worldH=1400;
+const $=id=>document.getElementById(id);
+let player,bots,shots,loot,keys={},running=false;
+let camera={x:0,y:0},zone,ko=0,hp=100,last=0;
+let fireHeld=false,lastShot=0,gameTime=0;
+let obstacles=[];
+
+function makeWorld(){
+ obstacles=[];
+ for(let y=100;y<worldH-100;y+=270){
+  for(let x=100;x<worldW-100;x+=300){
+   obstacles.push({x:x+Math.random()*65,y:y+Math.random()*55,
+    w:65+Math.random()*60,h:55+Math.random()*55});
+  }
+ }
+}
+function reset(){
+ player={x:900,y:700,r:17,speed:3.3};
+ bots=[];
+ for(let i=0;i<8;i++){
+  let a=i*Math.PI/4;
+  bots.push({x:900+Math.cos(a)*450,y:700+Math.sin(a)*350,
+   r:16,hp:3,speed:1+Math.random()*.45,hit:0});
+ }
+ shots=[];loot=[];
+ for(let i=0;i<12;i++){
+  loot.push({x:100+Math.random()*1600,y:100+Math.random()*1200,taken:false});
+ }
+ zone={x:900,y:700,r:850,min:180};
+ camera={x:0,y:0};hp=100;ko=0;gameTime=0;
+ updateStats();
+}
+function updateStats(){
+ $("bzHP").textContent=Math.max(0,Math.ceil(hp));
+ $("bzBots").textContent=bots.length;
+ $("bzKOs").textContent=ko;
+}
+function start(){
+ reset();running=true;
+ $("bzPanel").style.display="none";
+ $("bzMessage").textContent="Battle started! Find the bots!";
+ last=performance.now();
+ requestAnimationFrame(loop);
+}
+function finish(win){
+ running=false;
+ $("bzPanel").style.display="block";
+ $("bzTitle").textContent=win?"🏆 BOOYAH! YOU WIN!":"💥 BATTLE OVER";
+ $("bzInfo").textContent=win?
+ "You survived the arena and defeated every bot!":
+ "The battle is over. Try a new strategy and survive longer!";
+ $("bzStart").textContent="↻ PLAY AGAIN";
+ $("bzMessage").textContent=win?"LEGENDARY SURVIVOR!":"Better luck next time!";
+}
+function blocked(x,y,r){
+ for(const b of obstacles){
+  let px=Math.max(b.x,Math.min(x,b.x+b.w));
+  let py=Math.max(b.y,Math.min(y,b.y+b.h));
+  if(Math.hypot(x-px,y-py)<r)return true;
+ }
+ return false;
+}
+function move(obj,dx,dy){
+ let nx=Math.max(20,Math.min(worldW-20,obj.x+dx));
+ let ny=Math.max(20,Math.min(worldH-20,obj.y+dy));
+ if(!blocked(nx,obj.y,obj.r))obj.x=nx;
+ if(!blocked(obj.x,ny,obj.r))obj.y=ny;
+}
+function nearestBot(){
+ let target=null,best=Infinity;
+ for(const b of bots){
+  let d=Math.hypot(b.x-player.x,b.y-player.y);
+  if(d<best){best=d;target=b;}
+ }
+ return target;
+}
+function shoot(){
+ let target=nearestBot();
+ if(!target)return;
+ let dx=target.x-player.x,dy=target.y-player.y;
+ let len=Math.hypot(dx,dy)||1;
+ shots.push({x:player.x,y:player.y,vx:dx/len*9,vy:dy/len*9,life:90});
+}
+function update(dt){
+ gameTime+=dt/60;
+ zone.r=Math.max(zone.min,zone.r-.035*dt);
+ let dx=0,dy=0;
+ if(keys.ArrowUp||keys.w||keys.up)dy--;
+ if(keys.ArrowDown||keys.s||keys.down)dy++;
+ if(keys.ArrowLeft||keys.a||keys.left)dx--;
+ if(keys.ArrowRight||keys.d||keys.right)dx++;
+ let len=Math.hypot(dx,dy)||1;
+ move(player,dx/len*player.speed*dt,dy/len*player.speed*dt);
+
+ if(fireHeld&&performance.now()-lastShot>260){
+  shoot();lastShot=performance.now();
+ }
+ for(const b of bots){
+  let x=player.x-b.x,y=player.y-b.y;
+  let d=Math.hypot(x,y)||1;
+  if(d>30)move(b,x/d*b.speed*dt,y/d*b.speed*dt);
+  if(d<player.r+b.r+3&&performance.now()-b.hit>900){
+   hp-=9;b.hit=performance.now();
+   $("bzMessage").textContent="⚠️ Bot collision! Keep moving!";
+  }
+ }
+ for(const s of shots){
+  s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+  for(const b of bots){
+   if(b.hp>0&&Math.hypot(s.x-b.x,s.y-b.y)<b.r+5){
+    b.hp--;s.life=0;
+    if(b.hp<=0){
+     ko++;
+     loot.push({x:b.x,y:b.y,taken:false});
+     $("bzMessage").textContent="✨ Bot defeated! +1 KO";
+    }
+    break;
+   }
+  }
+ }
+ shots=shots.filter(s=>s.life>0&&s.x>0&&s.y>0&&s.x<worldW&&s.y<worldH);
+ bots=bots.filter(b=>b.hp>0);
+
+ for(const item of loot){
+  if(!item.taken&&Math.hypot(player.x-item.x,player.y-item.y)<28){
+   item.taken=true;hp=Math.min(100,hp+18);
+   $("bzMessage").textContent="💚 Health energy collected!";
+  }
+ }
+ if(Math.hypot(player.x-zone.x,player.y-zone.y)>zone.r){
+  hp-=.12*dt;
+  $("bzMessage").textContent="🔴 Outside safe zone! Return to the circle!";
+ }
+ if(hp<=0){hp=0;updateStats();finish(false);return;}
+ if(bots.length===0){updateStats();finish(true);return;}
+
+ camera.x=Math.max(0,Math.min(worldW-W,player.x-W/2));
+ camera.y=Math.max(0,Math.min(worldH-H,player.y-H/2));
+ updateStats();
+}
+function draw(){
+ ctx.fillStyle="#19372c";ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(-camera.x,-camera.y);
+
+ // Ground
+ ctx.fillStyle="#234535";ctx.fillRect(0,0,worldW,worldH);
+ ctx.strokeStyle="#315844";ctx.lineWidth=1;
+ for(let x=0;x<worldW;x+=60){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,worldH);ctx.stroke();
+ }
+ for(let y=0;y<worldH;y+=60){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(worldW,y);ctx.stroke();
+ }
+
+ // Buildings and cover
+ for(const b of obstacles){
+  ctx.fillStyle="#0b1720";ctx.fillRect(b.x+7,b.y+8,b.w,b.h);
+  ctx.fillStyle="#64748b";ctx.fillRect(b.x,b.y,b.w,b.h);
+  ctx.fillStyle="#94a3b8";ctx.fillRect(b.x+5,b.y+5,b.w-10,7);
+  ctx.strokeStyle="#cbd5e1";ctx.strokeRect(b.x,b.y,b.w,b.h);
+ }
+
+ // Safe zone
+ ctx.beginPath();ctx.arc(zone.x,zone.y,zone.r,0,Math.PI*2);
+ ctx.strokeStyle="#38bdf8";ctx.lineWidth=7;ctx.stroke();
+ ctx.fillStyle="#ef444422";ctx.fillRect(0,0,worldW,worldH);
+ ctx.globalCompositeOperation="destination-out";
+ ctx.beginPath();ctx.arc(zone.x,zone.y,zone.r,0,Math.PI*2);ctx.fill();
+ ctx.globalCompositeOperation="source-over";
+
+ // Health pickups
+ for(const item of loot){
+  if(item.taken)continue;
+  ctx.fillStyle="#4ade80";ctx.fillRect(item.x-9,item.y-9,18,18);
+  ctx.fillStyle="#064e3b";ctx.fillRect(item.x-3,item.y-7,6,14);
+  ctx.fillRect(item.x-7,item.y-3,14,6);
+ }
+
+ // Bots
+ for(const b of bots){
+  ctx.fillStyle="#fb7185";
+  ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillRect(b.x-7,b.y-4,4,4);ctx.fillRect(b.x+4,b.y-4,4,4);
+  ctx.fillStyle="#111827";ctx.fillRect(b.x-16,b.y-25,32,4);
+  ctx.fillStyle="#4ade80";ctx.fillRect(b.x-16,b.y-25,32*b.hp/3,4);
+ }
+
+ // Energy shots
+ for(const s of shots){
+  ctx.fillStyle="#67e8f9";ctx.shadowBlur=12;ctx.shadowColor="#22d3ee";
+  ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+ }
+
+ // Player
+ ctx.fillStyle="#38bdf8";ctx.shadowBlur=20;ctx.shadowColor="#38bdf8";
+ ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.fillStyle="#fff";ctx.fillRect(player.x-7,player.y-5,5,5);
+ ctx.fillRect(player.x+3,player.y-5,5,5);
+ ctx.fillStyle="#082f49";ctx.fillRect(player.x-7,player.y+5,14,4);
+
+ ctx.restore();
+
+ // Mini map
+ ctx.fillStyle="#020617cc";ctx.fillRect(W-150,12,138,105);
+ ctx.strokeStyle="#67e8f9";ctx.strokeRect(W-150,12,138,105);
+ let mx=x=>(x/worldW)*125, my=y=>(y/worldH)*92;
+ ctx.strokeStyle="#38bdf8";ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(W-150+mx(zone.x),12+my(zone.y),zone.r/worldW*125,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#f87171";
+ for(const b of bots)ctx.fillRect(W-150+mx(b.x)-2,12+my(b.y)-2,5,5);
+ ctx.fillStyle="#fff";ctx.fillRect(W-150+mx(player.x)-3,12+my(player.y)-3,7,7);
+ ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("RADAR",W-145,110);
+}
+function loop(now){
+ if(!running)return;
+ let dt=Math.min((now-last)/16.67,2);last=now;
+ update(dt);draw();
+ if(running)requestAnimationFrame(loop);
+}
+$("bzStart").addEventListener("click",start);
+$("bzFire").addEventListener("pointerdown",e=>{e.preventDefault();fireHeld=true;});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>
+ $("bzFire").addEventListener(ev,()=>fireHeld=false));
+
+document.querySelectorAll("#battleZone [data-move]").forEach(btn=>{
+ let d=btn.dataset.move;
+ btn.addEventListener("pointerdown",e=>{e.preventDefault();keys[d]=true;});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+  btn.addEventListener(ev,()=>keys[d]=false));
+});
+window.addEventListener("keydown",e=>{
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ keys[e.key]=true;
+ if(e.code==="Space")fireHeld=true;
+});
+window.addEventListener("keyup",e=>{
+ keys[e.key]=false;
+ if(e.code==="Space")fireHeld=false;
+});
+window.addEventListener("blur",()=>{keys={};fireHeld=false;});
+
+makeWorld();reset();draw();
+})();
+</script>
 </body> </html>
