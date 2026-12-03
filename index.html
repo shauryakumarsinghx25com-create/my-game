@@ -512,7 +512,271 @@ window.clearCode = function() {
   document.getElementById("output").srcdoc = "";
 };
 </script>
+<style>
+#neonCity{
+  max-width:950px;margin:25px auto;padding:12px;
+  background:#070b18;color:white;border:1px solid #2563eb;
+  border-radius:18px;font-family:Arial;overflow:hidden;
+  box-shadow:0 0 25px #2563eb55;
+}
+#neonCity h2{text-align:center;color:#67e8f9;letter-spacing:2px}
+#ncStats{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ncStat{background:#111c35;padding:10px 15px;border-radius:10px;border:1px solid #334e85}
+#ncCanvas{display:block;width:100%;background:#101b2b;border:2px solid #38bdf8;border-radius:12px;touch-action:none}
+#ncMessage{text-align:center;color:#67e8f9;min-height:24px;font-weight:bold}
+.ncBtn{background:linear-gradient(135deg,#2563eb,#7c3aed);color:white;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;margin:5px;cursor:pointer}
+#ncControls{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.ncPad{display:grid;grid-template-columns:repeat(3,45px);gap:5px}
+.ncPad button,.ncAction button{height:43px;background:#172554;color:white;border:1px solid #38bdf8;border-radius:10px;font-size:18px;touch-action:none}
+.ncPad button:active,.ncAction button:active{background:#2563eb}
+.ncAction{display:flex;gap:8px}
+#ncOverlay{position:relative;text-align:center;padding:12px}
+#ncOverlay p{color:#bfdbfe}
+@media(max-width:450px){
+ #ncControls{gap:8px}
+ .ncPad{grid-template-columns:repeat(3,38px)}
+ .ncPad button,.ncAction button{height:40px}
+ .ncBtn{padding:10px}
+}
+</style>
 
-</body>
-</html>
+<div id="neonCity">
+  <h2>⚡ NEON CITY: SURVIVAL RUN</h2>
 
+  <div id="ncStats">
+    <div class="ncStat">❤️ Lives: <b id="ncLives">3</b></div>
+    <div class="ncStat">💎 Energy: <b id="ncScore">0/10</b></div>
+    <div class="ncStat">⏱️ Time: <b id="ncTime">90</b></div>
+  </div>
+
+  <canvas id="ncCanvas" width="900" height="540"></canvas>
+
+  <div id="ncOverlay">
+    <h3 id="ncTitle">🌃 WELCOME TO NEON CITY</h3>
+    <p id="ncInfo">Collect 10 energy crystals. Avoid the chasing drones and survive for 90 seconds!</p>
+    <button class="ncBtn" id="ncStart">▶ START MISSION</button>
+  </div>
+
+  <div id="ncMessage">Ready for the challenge?</div>
+
+  <div id="ncControls">
+    <div class="ncPad">
+      <span></span><button data-dir="up">▲</button><span></span>
+      <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+    </div>
+    <div class="ncAction">
+      <button id="ncDash">⚡ DASH</button>
+    </div>
+  </div>
+  <p style="text-align:center;color:#94a3b8;font-size:12px">
+    MOVE: Arrow Keys / WASD / Touch Buttons • DASH: Space / DASH Button
+  </p>
+</div>
+
+<script>
+(function(){
+const canvas=document.getElementById("ncCanvas");
+const ctx=canvas.getContext("2d");
+const W=900,H=540,worldW=2200,worldH=1600;
+const $=id=>document.getElementById(id);
+
+let player, drones, crystals, keys={}, running=false;
+let score=0,lives=3,time=90,last=0,damageAt=0,dashUntil=0;
+let camera={x:0,y:0};
+let message="Ready for the challenge?";
+let buildings=[];
+
+function makeWorld(){
+ buildings=[];
+ for(let y=100;y<worldH-100;y+=310){
+  for(let x=100;x<worldW-100;x+=360){
+   buildings.push({x:x+Math.random()*45,y:y+Math.random()*40,
+    w:140+Math.random()*75,h:100+Math.random()*65});
+  }
+ }
+}
+function reset(){
+ player={x:1100,y:800,r:17,speed:3.3};
+ drones=[
+  {x:250,y:250,r:18,speed:1.25},
+  {x:1900,y:300,r:18,speed:1.4},
+  {x:300,y:1300,r:18,speed:1.3},
+  {x:1900,y:1300,r:18,speed:1.5}
+ ];
+ crystals=[];
+ for(let i=0;i<18;i++){
+  crystals.push({x:100+Math.random()*2000,y:100+Math.random()*1400,taken:false});
+ }
+ score=0;lives=3;time=90;damageAt=0;dashUntil=0;
+ camera={x:player.x-W/2,y:player.y-H/2};
+ updateStats();
+}
+function updateStats(){
+ $("ncLives").textContent=lives;
+ $("ncScore").textContent=score+"/10";
+ $("ncTime").textContent=Math.ceil(time);
+}
+function say(t){
+ message=t;
+ $("ncMessage").textContent=t;
+}
+function start(){
+ reset();running=true;
+ $("ncOverlay").style.display="none";
+ say("MISSION STARTED! Collect 10 crystals!");
+ last=performance.now();
+ requestAnimationFrame(loop);
+}
+function end(win){
+ running=false;
+ $("ncOverlay").style.display="block";
+ $("ncTitle").textContent=win?"🏆 MISSION COMPLETE!":"💥 MISSION FAILED";
+ $("ncInfo").textContent=win?
+ "Amazing! You collected 10 energy crystals and survived the city!":
+ "The city got you this time. Try again and beat your score!";
+ $("ncStart").textContent="↻ PLAY AGAIN";
+ say(win?"YOU ARE THE CITY CHAMPION!":"GAME OVER!");
+}
+function drawWorld(){
+ ctx.fillStyle="#101b2b";ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(-camera.x,-camera.y);
+
+ // City roads
+ ctx.fillStyle="#263449";
+ for(let x=0;x<worldW;x+=360)ctx.fillRect(x,0,75,worldH);
+ for(let y=0;y<worldH;y+=310)ctx.fillRect(0,y,worldW,65);
+
+ // Road lane markings
+ ctx.strokeStyle="#64748b";ctx.lineWidth=2;ctx.setLineDash([18,20]);
+ for(let x=35;x<worldW;x+=360){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,worldH);ctx.stroke();
+ }
+ for(let y=32;y<worldH;y+=310){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(worldW,y);ctx.stroke();
+ }
+ ctx.setLineDash([]);
+
+ // Buildings
+ for(const b of buildings){
+  ctx.fillStyle="#080f20";ctx.fillRect(b.x+8,b.y+10,b.w,b.h);
+  ctx.fillStyle="#1d3150";ctx.fillRect(b.x,b.y,b.w,b.h);
+  ctx.strokeStyle="#38bdf8";ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);
+  ctx.fillStyle="#38bdf855";
+  for(let xx=b.x+15;xx<b.x+b.w-10;xx+=27)
+   for(let yy=b.y+15;yy<b.y+b.h-10;yy+=25)
+    ctx.fillRect(xx,yy,10,9);
+  ctx.fillStyle="#0b1426";ctx.fillRect(b.x+b.w/2-12,b.y+b.h-25,24,25);
+ }
+
+ // Crystals
+ for(const c of crystals){
+  if(c.taken)continue;
+  ctx.save();ctx.translate(c.x,c.y);
+  ctx.shadowBlur=18;ctx.shadowColor="#22d3ee";
+  ctx.fillStyle="#67e8f9";
+  ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(11,0);ctx.lineTo(0,14);ctx.lineTo(-11,0);ctx.closePath();ctx.fill();
+  ctx.restore();
+ }
+
+ // Drones
+ for(const d of drones){
+  ctx.save();ctx.translate(d.x,d.y);
+  ctx.shadowBlur=16;ctx.shadowColor="#fb3b6b";
+  ctx.fillStyle="#fb3b6b";
+  ctx.beginPath();ctx.arc(0,0,d.r,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#fff";ctx.fillRect(-9,-4,5,5);ctx.fillRect(4,-4,5,5);
+  ctx.strokeStyle="#fda4af";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(-13,-12);
+  ctx.moveTo(25,-20);ctx.lineTo(13,-12);ctx.stroke();
+  ctx.restore();
+ }
+
+ // Player
+ ctx.save();ctx.translate(player.x,player.y);
+ if(performance.now()<dashUntil){
+  ctx.shadowBlur=30;ctx.shadowColor="#38bdf8";
+ }
+ ctx.fillStyle="#38bdf8";
+ ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#e0f2fe";ctx.fillRect(-8,-6,5,5);ctx.fillRect(4,-6,5,5);
+ ctx.fillStyle="#082f49";ctx.fillRect(-7,5,14,4);
+ ctx.restore();
+ ctx.restore();
+}
+function movePlayer(dt){
+ let dx=0,dy=0;
+ if(keys.ArrowUp||keys.w||keys.up)dy--;
+ if(keys.ArrowDown||keys.s||keys.down)dy++;
+ if(keys.ArrowLeft||keys.a||keys.left)dx--;
+ if(keys.ArrowRight||keys.d||keys.right)dx++;
+ const len=Math.hypot(dx,dy)||1;
+ let speed=player.speed*(performance.now()<dashUntil?2.7:1);
+ player.x=Math.max(25,Math.min(worldW-25,player.x+dx/len*speed*dt));
+ player.y=Math.max(25,Math.min(worldH-25,player.y+dy/len*speed*dt));
+}
+function update(dt){
+ time-=dt/60;
+ if(time<=0){time=0;updateStats();end(false);return;}
+ movePlayer(dt);
+
+ for(const d of drones){
+  let dx=player.x-d.x,dy=player.y-d.y;
+  let len=Math.hypot(dx,dy)||1;
+  d.x+=dx/len*d.speed*dt;
+  d.y+=dy/len*d.speed*dt;
+  if(len<player.r+d.r+3 && performance.now()-damageAt>1100){
+   lives--;damageAt=performance.now();
+   say("⚠️ Drone hit! Be careful!");
+   if(lives<=0){updateStats();end(false);return;}
+  }
+ }
+ for(const c of crystals){
+  if(!c.taken && Math.hypot(player.x-c.x,player.y-c.y)<30){
+   c.taken=true;score++;
+   say("💎 Energy collected! "+score+"/10");
+   if(score>=10){updateStats();end(true);return;}
+  }
+ }
+ camera.x=Math.max(0,Math.min(worldW-W,player.x-W/2));
+ camera.y=Math.max(0,Math.min(worldH-H,player.y-H/2));
+ updateStats();
+}
+function loop(now){
+ if(!running)return;
+ let dt=Math.min((now-last)/16.67,2);
+ last=now;
+ update(dt);
+ drawWorld();
+ if(running)requestAnimationFrame(loop);
+}
+function dash(){
+ if(!running)return;
+ if(performance.now()<dashUntil+1200)return;
+ dashUntil=performance.now()+450;
+ say("⚡ DASH ACTIVATED!");
+}
+$("ncStart").addEventListener("click",start);
+$("ncDash").addEventListener("click",dash);
+
+document.querySelectorAll("#neonCity [data-dir]").forEach(btn=>{
+ const dir=btn.dataset.dir;
+ btn.addEventListener("pointerdown",e=>{e.preventDefault();keys[dir]=true;});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+  btn.addEventListener(ev,()=>keys[dir]=false));
+});
+window.addEventListener("keydown",e=>{
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ keys[e.key]=true;
+ if(e.key===" ")dash();
+});
+window.addEventListener("keyup",e=>keys[e.key]=false);
+window.addEventListener("blur",()=>keys={});
+
+makeWorld();
+reset();
+drawWorld();
+})();
+</script>
+
+</body> </html>
